@@ -1,5 +1,6 @@
 package fileguard;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -18,7 +19,7 @@ public class SnapshotComparer {
             FileRecord now = after.files().get(old.path());
             if (now != null) {
                 if (!now.sha256().equals(old.sha256())) {
-                    changes.add(new Change(ChangeType.CHANGED, old.path(), describe(old, now)));
+                    changes.add(changed(old, now, before.takenAt()));
                 }
             } else if (!after.couldNotRead(old.path())) {
                 // The same contents under a new name means the file was moved or renamed.
@@ -34,8 +35,8 @@ public class SnapshotComparer {
             }
         }
         for (FileRecord file : added.values()) {
-            changes.add(new Change(ChangeType.ADDED, file.path(), before.couldNotRead(file.path())
-                    ? "Could not be read last time" : size(file.size())));
+            changes.add(before.couldNotRead(file.path())
+                    ? new Change(ChangeType.ADDED, file.path(), "Could not be read last time") : added(file));
         }
         for (String path : after.unreadable()) {
             changes.add(new Change(ChangeType.UNREADABLE, path, "Locked, or you do not have permission"));
@@ -44,13 +45,29 @@ public class SnapshotComparer {
         return changes;
     }
 
-    private static String describe(FileRecord old, FileRecord now) {
-        return old.size() == now.size()
-                ? "Same size, different contents"
-                : size(old.size()) + " to " + size(now.size());
+    static Change added(FileRecord file) {
+        return file.disguise().isEmpty() ? new Change(ChangeType.ADDED, file.path(), size(file.size()))
+                : new Change(ChangeType.SUSPICIOUS, file.path(), "New, and really " + file.disguise());
     }
 
-    private static String size(long bytes) {
+    /** @param noted when the old record was made */
+    static Change changed(FileRecord old, FileRecord now, Instant noted) {
+        if (!now.disguise().isEmpty() && old.disguise().isEmpty()) {
+            return new Change(ChangeType.SUSPICIOUS, old.path(), "Replaced with " + now.disguise());
+        }
+        // Saving a file always moves its date forward. Tools that hide tampering put the old date back.
+        // A file saved within 2 seconds of being noted is left out, as some disks round their times.
+        boolean putBack = now.modified().isBefore(old.modified())
+                || now.modified().equals(old.modified()) && old.modified().plusSeconds(2).isBefore(noted);
+        if (!old.modified().equals(Instant.EPOCH) && putBack) {
+            return new Change(ChangeType.SUSPICIOUS, old.path(), "Changed, but its date did not move forward");
+        }
+        return new Change(ChangeType.CHANGED, old.path(), old.size() == now.size()
+                ? "Same size, different contents"
+                : size(old.size()) + " to " + size(now.size()));
+    }
+
+    static String size(long bytes) {
         if (bytes < 1024) {
             return bytes == 1 ? "1 byte" : bytes + " bytes";
         }

@@ -1,6 +1,7 @@
 package fileguard;
 
 public enum ChangeType {
+    SUSPICIOUS("Suspicious"),
     CHANGED("Changed"),
     DELETED("Deleted"),
     ADDED("Added"),
