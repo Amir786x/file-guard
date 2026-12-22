@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 /** Run this to make the picture in the README again. Everything in it is made up. */
 public class Screenshots {
@@ -24,10 +25,14 @@ public class Screenshots {
         Files.writeString(folder.resolve("access.log"), "log ".repeat(900));
         Files.writeString(folder.resolve("photos/img-001.jpg"), "photo ".repeat(4000));
         var store = new SnapshotStore(temp.resolve("store"));
-        store.save(folder, new FolderScanner(store.home()).scan(folder, count -> { }));
+        store.save(folder, new FolderScanner(store.home(), List.of()).scan(folder, count -> { }), null);
         Files.writeString(folder.resolve("config.ini"), "level=9");
         Files.delete(folder.resolve("access.log"));
-        Files.writeString(folder.resolve("unknown-tool.exe"), "tool ".repeat(2000));
+        byte[] program = new byte[9_000]; // the start of a Windows program, and nothing else
+        program[0] = 'M';
+        program[1] = 'Z';
+        Files.write(folder.resolve("photos/invoice.jpg"), program);
+        Files.writeString(folder.resolve("new-notes.txt"), "tool ".repeat(2000));
         Files.move(folder.resolve("photos/img-001.jpg"), folder.resolve("photos/holiday.jpg"));
 
         FlatLightLaf.setup();
@@ -38,7 +43,7 @@ public class Screenshots {
             window[0].setVisible(true);
             window[0].openFolder(folder);
             window[0].showFolderAs("C:\\Users\\Amir\\Documents\\evidence");
-            window[0].checkFolder();
+            window[0].checkFolder(new char[0]);
         });
         Thread.sleep(2000);
         save(window[0], "changes");

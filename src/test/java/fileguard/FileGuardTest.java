@@ -37,7 +37,7 @@ class FileGuardTest {
     }
 
     Snapshot scan() throws IOException {
-        return new FolderScanner(store.home()).scan(folder, count -> { });
+        return new FolderScanner(store.home(), List.of()).scan(folder, count -> { });
     }
 
     List<Change> changesSince(Snapshot before) throws IOException {
@@ -85,7 +85,7 @@ class FileGuardTest {
         Snapshot before = scan();
         var files = new TreeMap<>(before.files());
         files.remove("work/plan.txt");
-        var after = new Snapshot(Instant.now(), files, new TreeSet<>(List.of("work")));
+        var after = new Snapshot(Instant.now(), List.of(), files, new TreeSet<>(List.of("work")));
         assertEquals(List.of(ChangeType.UNREADABLE),
                 new SnapshotComparer().compare(before, after).stream().map(Change::type).toList());
     }
@@ -94,43 +94,43 @@ class FileGuardTest {
     void savedSnapshotsLoadBackTheSame() throws IOException {
         write("a name with spaces & \u00e9.txt", "x");
         Snapshot before = scan();
-        store.save(folder, before);
-        assertEquals(before, store.load(folder).orElseThrow());
+        store.save(folder, before, null);
+        assertEquals(before, store.load(folder, null).orElseThrow());
     }
 
     @Test
     void noSnapshotGivesAnEmptyAnswer() throws IOException {
-        assertTrue(store.load(folder).isEmpty());
+        assertTrue(store.load(folder, null).isEmpty());
     }
 
     @Test
     void editedSnapshotsAreRefused() throws IOException {
-        store.save(folder, scan());
+        store.save(folder, scan(), null);
         Path saved;
         try (var list = Files.list(store.home())) {
             saved = list.findFirst().orElseThrow();
         }
         Files.writeString(saved, Files.readString(saved).replace("notes", "other"));
-        assertThrows(IOException.class, () -> store.load(folder));
+        assertThrows(IOException.class, () -> store.load(folder, null));
         Files.writeString(saved, "");
-        assertThrows(IOException.class, () -> store.load(folder));
+        assertThrows(IOException.class, () -> store.load(folder, null));
     }
 
     @Test
     void itsOwnDataIsLeftOut() throws IOException {
         store = new SnapshotStore(folder.toRealPath().resolve(".file-guard"));
-        store.save(folder, scan());
+        store.save(folder, scan(), null);
         assertTrue(scan().files().keySet().stream().noneMatch(path -> path.contains(".file-guard")));
     }
 
     @Test
     void commandLineAnswers() throws IOException {
-        assertEquals(2, Main.run(new String[]{"check", folder.toString()}, store));
-        assertEquals(0, Main.run(new String[]{"snapshot", folder.toString()}, store));
-        assertEquals(0, Main.run(new String[]{"check", folder.toString()}, store));
+        assertEquals(2, Main.run(new String[]{"check", folder.toString()}, store, null));
+        assertEquals(0, Main.run(new String[]{"snapshot", folder.toString()}, store, null));
+        assertEquals(0, Main.run(new String[]{"check", folder.toString()}, store, null));
         write("notes.txt", "changed");
-        assertEquals(1, Main.run(new String[]{"check", folder.toString()}, store));
-        assertEquals(2, Main.run(new String[]{"check", "no-such-folder"}, store));
-        assertEquals(2, Main.run(new String[]{"rubbish"}, store));
+        assertEquals(1, Main.run(new String[]{"check", folder.toString()}, store, null));
+        assertEquals(2, Main.run(new String[]{"check", "no-such-folder"}, store, null));
+        assertEquals(2, Main.run(new String[]{"rubbish"}, store, null));
     }
 }
