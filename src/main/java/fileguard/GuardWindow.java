@@ -124,6 +124,11 @@ public class GuardWindow extends JFrame {
         setBusy(false);
     }
 
+    /** Used by the screenshot tool, so pictures do not show a real folder. */
+    void showFolderAs(String name) {
+        folderLabel.setText(name);
+    }
+
     private void takeSnapshot() {
         if (hasSnapshot && JOptionPane.showConfirmDialog(this,
                 "Replace the old snapshot? You will no longer see changes made before now.",

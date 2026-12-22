@@ -1,8 +1,12 @@
 # file-guard
 
+[![Tests](https://github.com/Amir786x/file-guard/actions/workflows/tests.yml/badge.svg)](https://github.com/Amir786x/file-guard/actions/workflows/tests.yml)
+
 A Java app that tells you when files in a folder have been changed, added, deleted or moved.
 
 It takes a SHA-256 fingerprint of every file, then compares them later. This is called file integrity monitoring. Security teams use it to spot tampering, and forensic examiners use the same idea to show that evidence has not changed.
+
+![file-guard showing four changes it found in a folder](docs/changes.png)
 
 ## Run it
 
